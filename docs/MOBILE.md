@@ -32,6 +32,12 @@ latest build is always available at:
 https://github.com/NexaFlowFrance/OpenFamily/releases/latest/download/OpenFamily.apk
 ```
 
+For repeatable sideloaded updates signed with your own key, run the
+**Android APK (signed)** workflow manually from `main`
+([`.github/workflows/android-signed-apk.yml`](../.github/workflows/android-signed-apk.yml)).
+It uploads the signed APK as a workflow artifact; it does not publish a Release. See
+[Signing for sideloaded updates](#signing-for-sideloaded-updates-or-play-store) below.
+
 ### Locally
 Prerequisites: Node 22+ (26 recommended), JDK 21, Android SDK (Android Studio).
 
@@ -54,10 +60,13 @@ Point people at the GitHub Release download URL above. For **automatic updates**
 app store, they can add the repo to [Obtainium](https://github.com/ImranR98/Obtainium),
 which tracks GitHub Releases and updates the APK on its own.
 
-## Release signing (only for an app store)
+## Signing for sideloaded updates or Play Store
 
-Sideloaded debug APKs don't need this. Google Play requires a **release-signed
-App Bundle (`.aab`)**, not an APK. The signing config is already wired in
+For reliable updates, every APK must use the same signing key and have a higher
+`versionCode` in `client/android/app/build.gradle`. Keep the key backed up securely:
+if it is lost, Android generally cannot install updates over the existing app.
+
+The signing config is already wired in
 [`client/android/app/build.gradle`](../client/android/app/build.gradle): it reads
 credentials from `client/android/keystore.properties` (gitignored) or, in CI, from
 environment variables.
@@ -65,15 +74,15 @@ environment variables.
 ### 1. Create your upload keystore (once)
 
 ```bash
-keytool -genkeypair -v -keystore upload-keystore.jks -alias upload \
+keytool -genkeypair -v -keystore upload-keystore.jks -alias openfamily \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Keep this `.jks` file and its passwords **safe and backed up**. With Play App
-Signing you can reset a lost upload key via Google, but losing it is still a hassle.
-Place the file at `client/android/upload-keystore.jks`.
+Keep this `.jks` file and its passwords private and backed up in a secure location.
+Never commit or share the key. Place a working copy at
+`client/android/upload-keystore.jks` for local builds.
 
-### 2. Point the build at it
+### 2. Configure local signing
 
 Copy `client/android/keystore.properties.example` to
 `client/android/keystore.properties` and fill in your passwords/alias:
@@ -90,7 +99,38 @@ You can also pass the same values as the `ANDROID_KEYSTORE_FILE`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
 environment variables instead.
 
-### 3. Build the signed bundle
+### 3. Configure signed APK builds in GitHub Actions
+
+In the repository's **Settings → Secrets and variables → Actions**, add:
+
+- `ANDROID_KEYSTORE_BASE64`: the keystore encoded as one base64 string. On Linux, create it with `base64 -w 0 upload-keystore.jks`; on macOS, use `base64 < upload-keystore.jks | tr -d '\n'`.
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The `Android APK (signed)` workflow runs only when manually dispatched from `main`.
+Download its `OpenFamily-signed-APK` artifact from the completed workflow run. The
+workflow removes the temporary keystore file after the build. The APK is not attached
+to a public Release; because this repository is public, workflow artifacts may still be
+accessible to people with repository read access.
+
+This workflow produces an APK for sideloading. The existing **Android APK** workflow
+continues to produce the debug-signed APK on version tags.
+Those two APKs use different signing identities: if you install the debug-signed
+version first, uninstall it before installing the privately signed build. Uninstalling
+may clear local app settings and sign-in state.
+
+### 4. Build the signed APK locally
+
+```bash
+npm run cap:sync          # from client/: rebuild web assets + sync native
+cd android
+./gradlew assembleRelease   # Windows: .\gradlew.bat assembleRelease
+```
+
+Output: `client/android/app/build/outputs/apk/release/app-release.apk`.
+
+### 5. Build a signed Play Store bundle (optional)
 
 ```bash
 npm run cap:sync          # from client/: rebuild web assets + sync native
@@ -99,7 +139,7 @@ cd android
 ```
 
 Output: `client/android/app/build/outputs/bundle/release/app-release.aab`, the file
-you upload to the Play Console.
+you upload to the Play Console. Google Play requires an App Bundle (`.aab`), not an APK.
 
 Or let the helper script do all of it in one go:
 
