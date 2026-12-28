@@ -22,8 +22,8 @@
     "emptyList": "Lista vuota"
   },
   "add": {
-    "title": "Aggiungi un articolo",
-    "namePlaceholder": "es. Latte, Pane",
+    "title": "Aggiunta rapida",
+    "namePlaceholder": "es. 2x latte, 200g prosciutto",
     "category": "Categoria",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "Aumenta",
     "unset": "Imposta una quantità",
     "done": "Fatto"
+  },
+  "edit": {
+    "title": "Modifica articolo"
   },
   "homebox": {
     "add": "Aggiungi a Homebox",

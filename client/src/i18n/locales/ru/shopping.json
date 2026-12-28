@@ -26,8 +26,8 @@
     "emptyList": "Список пуст"
   },
   "add": {
-    "title": "Добавить товар",
-    "namePlaceholder": "например, молоко, хлеб",
+    "title": "Быстрое добавление",
+    "namePlaceholder": "например, молоко 2 шт., ветчина 200 г",
     "category": "Категория",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2,50",
@@ -145,6 +145,9 @@
     "increase": "Увеличить",
     "unset": "Указать количество",
     "done": "Готово"
+  },
+  "edit": {
+    "title": "Изменить товар"
   },
   "homebox": {
     "add": "Добавить в Homebox",

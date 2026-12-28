@@ -22,8 +22,8 @@
     "emptyList": "Leere Liste"
   },
   "add": {
-    "title": "Artikel hinzufügen",
-    "namePlaceholder": "z. B. Milch, Brot",
+    "title": "Schnell hinzufügen",
+    "namePlaceholder": "z. B. 2x Milch, 200g Schinken",
     "category": "Kategorie",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "Erhöhen",
     "unset": "Menge festlegen",
     "done": "Fertig"
+  },
+  "edit": {
+    "title": "Artikel bearbeiten"
   },
   "homebox": {
     "add": "Zu Homebox hinzufügen",

@@ -22,8 +22,8 @@
     "emptyList": "清单为空"
   },
   "add": {
-    "title": "添加项目",
-    "namePlaceholder": "例如：牛奶、面包",
+    "title": "快速添加",
+    "namePlaceholder": "例如：牛奶2盒、火腿200克",
     "category": "类别",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "增加",
     "unset": "设置数量",
     "done": "完成"
+  },
+  "edit": {
+    "title": "编辑项目"
   },
   "homebox": {
     "add": "添加到 Homebox",

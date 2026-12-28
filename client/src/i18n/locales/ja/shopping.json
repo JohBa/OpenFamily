@@ -22,8 +22,8 @@
     "emptyList": "リストが空です"
   },
   "add": {
-    "title": "アイテムを追加",
-    "namePlaceholder": "例：牛乳、パン",
+    "title": "クイック追加",
+    "namePlaceholder": "例：牛乳2個、ハム200g",
     "category": "カテゴリ",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "増やす",
     "unset": "数量を設定",
     "done": "完了"
+  },
+  "edit": {
+    "title": "アイテムを編集"
   },
   "homebox": {
     "add": "Homebox に追加",

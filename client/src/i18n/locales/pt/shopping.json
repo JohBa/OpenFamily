@@ -22,8 +22,8 @@
     "emptyList": "Lista de compras vazia"
   },
   "add": {
-    "title": "Adicionar um item",
-    "namePlaceholder": "ex: Leite, Pão, Frutas",
+    "title": "Adicionar rapidamente",
+    "namePlaceholder": "ex.: 2x leite, 200g presunto",
     "category": "Categoria",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2,50",
@@ -87,6 +87,9 @@
     "increase": "Aumentar",
     "unset": "Definir quantidade",
     "done": "Concluído"
+  },
+  "edit": {
+    "title": "Editar item"
   },
   "catalog": {
     "bread": "Pão",

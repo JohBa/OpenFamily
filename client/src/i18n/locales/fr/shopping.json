@@ -22,8 +22,8 @@
     "emptyList": "Liste vide"
   },
   "add": {
-    "title": "Ajouter un article",
-    "namePlaceholder": "Ex : Lait, Pain",
+    "title": "Ajout rapide",
+    "namePlaceholder": "Ex : 2x lait, 200g jambon",
     "category": "Catégorie",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "Augmenter",
     "unset": "Ajouter une quantité",
     "done": "Terminé"
+  },
+  "edit": {
+    "title": "Modifier l’article"
   },
   "homebox": {
     "add": "Ajouter à Homebox",

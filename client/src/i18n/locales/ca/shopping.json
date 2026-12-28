@@ -22,8 +22,8 @@
     "emptyList": "La llista és buida"
   },
   "add": {
-    "title": "Afegeix un element",
-    "namePlaceholder": "p. ex., llet, pa",
+    "title": "Afegeix ràpidament",
+    "namePlaceholder": "p. ex., 2x llet, 200g pernil",
     "category": "Categoria",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "Augmenta",
     "unset": "Defineix una quantitat",
     "done": "Fet"
+  },
+  "edit": {
+    "title": "Edita l'article"
   },
   "homebox": {
     "add": "Afegeix a Homebox",

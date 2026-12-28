@@ -22,8 +22,8 @@
     "emptyList": "Empty list"
   },
   "add": {
-    "title": "Add an item",
-    "namePlaceholder": "e.g. Milk, Bread",
+    "title": "Quick add",
+    "namePlaceholder": "e.g. 2x milk, 200g ham",
     "category": "Category",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2.50",
@@ -137,6 +137,9 @@
     "increase": "Increase",
     "unset": "Set a quantity",
     "done": "Done"
+  },
+  "edit": {
+    "title": "Edit item"
   },
   "homebox": {
     "add": "Add to Homebox",

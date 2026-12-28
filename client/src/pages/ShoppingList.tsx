@@ -5,13 +5,12 @@ import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency } from '../lib/utils';
 import { intlLocale } from '../i18n/format';
-import { Plus, Trash2, Check, ShoppingBag, Save, ListChecks, Store, ChevronLeft, Minus, PackagePlus, ExternalLink } from 'lucide-react';
+import { Plus, Trash2, Check, ShoppingBag, Save, ListChecks, Store, ChevronLeft, Minus, PackagePlus, ExternalLink, Pencil } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Dialog } from '../components/ui';
 import { useCategories } from '../hooks/useCategories';
-import { SHOPPING_CATALOG } from '../lib/shoppingCatalog';
 
 // Quantities come back from the database as "2.00": show 2, 1,5, 0,25.
 const formatQty = (q: number | string) =>
@@ -42,16 +41,6 @@ interface ShoppingTemplate {
     }>;
 }
 
-const parseOptionalPositiveNumber = (value: string): number | undefined => {
-    const trimmed = value.trim();
-    if (!trimmed) {
-        return undefined;
-    }
-
-    const parsed = Number(trimmed.replace(',', '.'));
-    return Number.isFinite(parsed) ? parsed : Number.NaN;
-};
-
 const ShoppingList: React.FC = () => {
     const { t } = useTranslation(['shopping', 'common']);
     const categoryLabel = (value: string) => t(`shopping:categories.${value}`, { defaultValue: value });
@@ -64,13 +53,7 @@ const ShoppingList: React.FC = () => {
     const [templates, setTemplates] = useState<ShoppingTemplate[]>([]);
     const [selectedTemplateId, setSelectedTemplateId] = useState('');
     const [templateName, setTemplateName] = useState('');
-    const [newItem, setNewItem] = useState({
-        name: '',
-        category: 'Alimentation',
-        quantity: '',
-        price: '',
-        unit: '',
-    });
+    const [newItemName, setNewItemName] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
@@ -79,6 +62,9 @@ const ShoppingList: React.FC = () => {
     // Which item's quantity is being edited inline, and the value being typed.
     const [editingQuantityId, setEditingQuantityId] = useState<string | null>(null);
     const [quantityDraft, setQuantityDraft] = useState('');
+    const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
+    const [itemNameDraft, setItemNameDraft] = useState('');
+    const [itemNameError, setItemNameError] = useState('');
     // The family's Homebox address, when it is connected: bought items can go
     // into its inventory, and link to their page there (<base>/item/<id>).
     const [homeboxBase, setHomeboxBase] = useState<string | null>(null);
@@ -91,11 +77,6 @@ const ShoppingList: React.FC = () => {
             .catch(() => setHomeboxBase(null));
     }, []);
 
-    // If the family's custom list doesn't contain the form's current category
-    // (custom lists load async, or a category was renamed/removed), realign it.
-    useEffect(() => {
-        setNewItem((prev) => (categories.includes(prev.category) ? prev : { ...prev, category: categories[0] }));
-    }, [categories]);
     useWebSocketUpdates('shopping', () => { void loadItems(); });
 
     const loadItems = async () => {
@@ -126,40 +107,62 @@ const ShoppingList: React.FC = () => {
         e.preventDefault();
         setError('');
 
-        if (!newItem.name.trim()) {
+        const name = newItemName.trim();
+        if (!name) {
             setError(t('shopping:errors.nameRequired'));
-            return;
-        }
-
-        const quantity = parseOptionalPositiveNumber(newItem.quantity);
-        const price = parseOptionalPositiveNumber(newItem.price);
-
-        if (quantity !== undefined && (!Number.isFinite(quantity) || quantity <= 0)) {
-            setError(t('shopping:errors.quantityInvalid'));
-            return;
-        }
-
-        if (price !== undefined && (!Number.isFinite(price) || price < 0)) {
-            setError(t('shopping:errors.priceInvalid'));
             return;
         }
 
         try {
             const response = await api.post<{ success: boolean; data: ShoppingItem }>('/api/shopping', {
-                name: newItem.name,
-                category: newItem.category,
-                quantity,
-                price,
-                unit: newItem.unit || null,
+                name,
+                category: categories[0] ?? 'Autre',
             });
 
             if (response.success) {
                 setItems((prev) => [response.data, ...prev]);
-                setNewItem({ name: '', category: categories[0], quantity: '', price: '', unit: '' });
+                setNewItemName('');
             }
         } catch (err) {
             console.error('Failed to add item:', err);
             setError(err instanceof Error ? err.message : t('shopping:errors.addFailed'));
+        }
+    };
+
+    const openItemEditor = (item: ShoppingItem) => {
+        setError('');
+        setItemNameError('');
+        setEditingItem(item);
+        setItemNameDraft(item.name);
+    };
+
+    const saveItemName = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingItem) return;
+
+        const name = itemNameDraft.trim();
+        if (!name) {
+            setItemNameError(t('shopping:errors.nameRequired'));
+            return;
+        }
+        if (name === editingItem.name) {
+            setEditingItem(null);
+            return;
+        }
+
+        setItemNameError('');
+        try {
+            const response = await api.put<{ success: boolean; data: ShoppingItem }>(
+                `/api/shopping/${editingItem.id}`,
+                { name }
+            );
+            if (response.success) {
+                setItems((prev) => prev.map((item) => item.id === editingItem.id ? response.data : item));
+                setEditingItem(null);
+            }
+        } catch (err) {
+            console.error('Failed to update shopping item name:', err);
+            setItemNameError(err instanceof Error ? err.message : t('shopping:errors.updateFailed'));
         }
     };
 
@@ -380,39 +383,6 @@ const ShoppingList: React.FC = () => {
     const pendingItems = useMemo(() => items.filter((item) => !item.is_checked), [items]);
     const completedItems = useMemo(() => items.filter((item) => item.is_checked), [items]);
 
-    /**
-     * Ready-made items to add in one tap. Filtered by what has been typed, and
-     * hiding anything already on the list so a suggestion never produces a
-     * duplicate line.
-     */
-    const suggestions = useMemo(() => {
-        const typed = newItem.name.trim().toLowerCase();
-        const onList = new Set(items.map((item) => item.name.trim().toLowerCase()));
-
-        const matches = SHOPPING_CATALOG
-            .map((entry) => ({
-                ...entry,
-                label: t(`shopping:catalog.${entry.key}`, { defaultValue: entry.key }),
-            }))
-            .filter(({ label }) => {
-                const lower = label.toLowerCase();
-                if (onList.has(lower)) return false;
-                return typed === '' || lower.includes(typed);
-            });
-
-        return matches.slice(0, typed === '' ? 8 : 6);
-    }, [newItem.name, items, t]);
-
-    const applySuggestion = (label: string, category: string) => {
-        setNewItem((prev) => ({
-            ...prev,
-            name: label,
-            // A family that renamed or removed the suggested category keeps
-            // whatever is already selected rather than getting an invalid one.
-            category: categories.includes(category) ? category : prev.category,
-        }));
-    };
-
     // Store mode: group every item by category (aisle), keeping checked ones for context.
     const itemsByAisle = useMemo(() => {
         const groups = new Map<string, ShoppingItem[]>();
@@ -551,90 +521,30 @@ const ShoppingList: React.FC = () => {
                 list and its total on the right. The third row only absorbs
                 the height of a long list, so the two cards keep their own. */}
             <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] xl:items-start">
-            <Card className="xl:col-start-1 xl:row-start-1">
+            <Card className="xl:col-span-2 xl:row-start-1">
                 <CardHeader>
                     <CardTitle>{t('shopping:add.title')}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {/* From xl up this card is a narrow column: the fields go back
-                        to the two columns they have on a phone. */}
-                    <form onSubmit={addItem} className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-4 xl:grid-cols-2 xl:gap-3">
-                        <div className="col-span-2 md:col-span-12 xl:col-span-2">
+                    <form onSubmit={addItem} className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
                             <Input
                                 label={t('common:labels.name')}
                                 type="text"
-                                value={newItem.name}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, name: e.target.value }))}
+                                value={newItemName}
+                                onChange={(e) => setNewItemName(e.target.value)}
                                 placeholder={t('shopping:add.namePlaceholder')}
                             />
                         </div>
-
-                        {suggestions.length > 0 && (
-                            <div className="col-span-2 md:col-span-12 xl:col-span-2">
-                                <p className="mb-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
-                                    {t('shopping:add.suggestions')}
-                                </p>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {suggestions.map(({ key, label, category }) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            onClick={() => applySuggestion(label, category)}
-                                            className="min-h-8 rounded-pill border border-border bg-card px-3 py-1 text-caption text-foreground transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary"
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        <div className="col-span-2 md:col-span-4 xl:col-span-2">
-                            <label className="mb-1.5 block text-caption font-medium text-foreground">{t('shopping:add.category')}</label>
-                            <select
-                                value={newItem.category}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, category: e.target.value }))}
-                                className="input-nexus py-0 text-caption"
-                            >
-                                {categories.map((category) => (
-                                    <option key={category} value={category}>
-                                        {categoryLabel(category)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <Input
-                                label={t('shopping:qty')}
-                                type="number"
-                                min="0"
-                                step="0.1"
-                                value={newItem.quantity}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, quantity: e.target.value }))}
-                                placeholder={t('shopping:add.qtyPlaceholder')}
-                            />
-                        </div>
-                        <div className="md:col-span-2 xl:col-span-1">
-                            <Input
-                                label={t('common:labels.price')}
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={newItem.price}
-                                onChange={(e) => setNewItem((prev) => ({ ...prev, price: e.target.value }))}
-                                placeholder={t('shopping:add.pricePlaceholder')}
-                            />
-                        </div>
-                        <div className="col-span-2 flex items-end justify-end md:col-span-4 xl:col-span-2">
-                            <Button type="submit" className="w-full md:w-auto xl:w-full">
-                                <Plus className="mr-1 h-4 w-4" />
-                                {t('common:actions.add')}
-                            </Button>
-                        </div>
+                        <Button type="submit" disabled={!newItemName.trim()}>
+                            <Plus className="mr-1 h-4 w-4" />
+                            {t('common:actions.add')}
+                        </Button>
                     </form>
                 </CardContent>
             </Card>
 
-            <div className="space-y-3 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+            <div className="space-y-3 xl:col-start-2 xl:row-span-2 xl:row-start-2">
                 {pendingItems.length === 0 && completedItems.length === 0 ? (
                     <div className="rounded-card border border-dashed border-border bg-card py-16 text-center">
                         <ShoppingBag className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
@@ -730,8 +640,20 @@ const ShoppingList: React.FC = () => {
 
                                 <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
+                                    onClick={() => openItemEditor(item)}
+                                    title={t('shopping:edit.title')}
+                                    aria-label={t('shopping:edit.title')}
+                                    className="flex-shrink-0 text-muted-foreground hover:text-primary"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => deleteItem(item.id)}
+                                    title={t('common:actions.delete')}
+                                    aria-label={t('common:actions.delete')}
                                     className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -763,6 +685,16 @@ const ShoppingList: React.FC = () => {
                                                 </span>
                                             </button>
                                             <p className="min-w-0 flex-1 truncate line-through text-caption text-muted-foreground">{item.name}</p>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => openItemEditor(item)}
+                                                title={t('shopping:edit.title')}
+                                                aria-label={t('shopping:edit.title')}
+                                                className="flex-shrink-0 text-muted-foreground hover:text-primary"
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
                                             {homeboxBase && item.homebox_entity_id ? (
                                                 <a
                                                     href={`${homeboxBase}/item/${item.homebox_entity_id}`}
@@ -861,6 +793,34 @@ const ShoppingList: React.FC = () => {
                 </div>
             </div>
             </div>
+
+            <Dialog
+                open={editingItem !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setEditingItem(null);
+                        setItemNameError('');
+                    }
+                }}
+                title={t('shopping:edit.title')}
+            >
+                <form onSubmit={saveItemName} className="space-y-4">
+                    <Input
+                        autoFocus
+                        label={t('common:labels.name')}
+                        value={itemNameDraft}
+                        onChange={(e) => setItemNameDraft(e.target.value)}
+                        placeholder={t('shopping:add.namePlaceholder')}
+                        error={itemNameError}
+                    />
+                    <div className="flex justify-end gap-3">
+                        <Button type="button" variant="secondary" onClick={() => setEditingItem(null)}>
+                            {t('common:actions.cancel')}
+                        </Button>
+                        <Button type="submit">{t('common:actions.save')}</Button>
+                    </div>
+                </form>
+            </Dialog>
 
             {/* Template creation dialog */}
             <Dialog

@@ -22,8 +22,8 @@
     "emptyList": "Lista vacía"
   },
   "add": {
-    "title": "Añadir artículo",
-    "namePlaceholder": "p. ej. Leche, pan",
+    "title": "Añadir rápidamente",
+    "namePlaceholder": "p. ej. 2x leche, 200g jamón",
     "category": "Categoría",
     "qtyPlaceholder": "1",
     "pricePlaceholder": "2,50",
@@ -137,6 +137,9 @@
     "increase": "Aumentar",
     "unset": "Definir una cantidad",
     "done": "Hecho"
+  },
+  "edit": {
+    "title": "Editar artículo"
   },
   "homebox": {
     "add": "Añadir a Homebox",
